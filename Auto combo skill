@@ -1,0 +1,159 @@
+-- BloxFruits_PortalCombo.lua
+-- GUI: nút MACRO xanh lá = bật | đỏ = tắt
+-- Combo: Z kiếm (hold) → Z trái → Jump x2 → Z+X súng → X C Z võ
+
+local UIS       = game:GetService("UserInputService")
+local Players   = game:GetService("Players")
+local lp        = Players.LocalPlayer
+local PlayerGui = lp:WaitForChild("PlayerGui")
+
+-- ============================================================
+-- CONFIG
+-- ============================================================
+local CONFIG = {
+    step_delay = 0.08,
+    hold_time  = 0.35,
+    jump_delay = 0.15,
+}
+
+-- ============================================================
+-- GUI
+-- ============================================================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ComboGUI"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = PlayerGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 130, 0, 45)
+frame.Position = UDim2.new(0, 20, 0.5, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = frame
+
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(1, -16, 1, -12)
+btn.Position = UDim2.new(0, 8, 0, 6)
+btn.BackgroundColor3 = Color3.fromRGB(34, 180, 80)
+btn.BorderSizePixel = 0
+btn.Text = "MACRO"
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.TextScaled = true
+btn.Font = Enum.Font.GothamBold
+btn.Parent = frame
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 6)
+btnCorner.Parent = btn
+
+-- ============================================================
+-- INPUT HELPERS
+-- ============================================================
+local function pressKey(key, holdTime)
+    holdTime = holdTime or 0.05
+    local obj = {
+        KeyCode       = key,
+        UserInputType = Enum.UserInputType.Keyboard,
+        Delta         = Vector3.zero,
+        Position      = Vector3.zero,
+    }
+    fireinputeventto(UIS, "InputBegan", obj, false)
+    task.wait(holdTime)
+    fireinputeventto(UIS, "InputEnded", obj, false)
+end
+
+local function pressKeys(keyList)
+    local objs = {}
+    for _, key in ipairs(keyList) do
+        local obj = {
+            KeyCode       = key,
+            UserInputType = Enum.UserInputType.Keyboard,
+            Delta         = Vector3.zero,
+            Position      = Vector3.zero,
+        }
+        fireinputeventto(UIS, "InputBegan", obj, false)
+        table.insert(objs, obj)
+    end
+    task.wait(0.05)
+    for _, obj in ipairs(objs) do
+        fireinputeventto(UIS, "InputEnded", obj, false)
+    end
+end
+
+local function jump()
+    local char = lp.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then hum.Jump = true end
+end
+
+-- ============================================================
+-- COMBO SEQUENCE
+-- ============================================================
+local running = false
+
+local function runCombo()
+    if running then return end
+    running = true
+
+    pressKey(Enum.KeyCode.Z, CONFIG.hold_time)      -- Z kiếm (hold)
+    task.wait(CONFIG.step_delay)
+
+    pressKey(Enum.KeyCode.Z, 0.05)                  -- Z trái (tap)
+    task.wait(CONFIG.step_delay)
+
+    jump()                                           -- nhảy 1
+    task.wait(CONFIG.jump_delay)
+    jump()                                           -- nhảy 2
+    task.wait(CONFIG.step_delay)
+
+    pressKeys({Enum.KeyCode.Z, Enum.KeyCode.X})     -- Z súng + X súng cùng lúc
+    task.wait(CONFIG.step_delay)
+
+    pressKey(Enum.KeyCode.X, 0.05)                  -- X võ
+    task.wait(CONFIG.step_delay)
+
+    pressKey(Enum.KeyCode.C, 0.05)                  -- C võ
+    task.wait(CONFIG.step_delay)
+
+    pressKey(Enum.KeyCode.Z, 0.05)                  -- Z võ
+    task.wait(CONFIG.step_delay)
+
+    running = false
+end
+
+-- ============================================================
+-- TOGGLE
+-- ============================================================
+local looping = false
+
+local COLOR_ON  = Color3.fromRGB(34, 180, 80)
+local COLOR_OFF = Color3.fromRGB(200, 40, 40)
+
+local function setState(on)
+    looping = on
+    btn.BackgroundColor3 = on and COLOR_ON or COLOR_OFF
+end
+
+btn.MouseButton1Click:Connect(function()
+    if looping then
+        setState(false)
+    else
+        setState(true)
+        task.spawn(function()
+            while looping do
+                runCombo()
+                task.wait(0.1)
+            end
+        end)
+    end
+end)
+
+setState(false)
